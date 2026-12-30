@@ -2,9 +2,9 @@ name: Build Zenfone 8 KernelSU-Next
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - lineage-23.2
+  # push:
+  #   branches:
+  #     - lineage-23.2
 
 jobs:
   build:
