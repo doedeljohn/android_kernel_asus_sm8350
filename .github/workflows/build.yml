@@ -66,17 +66,17 @@ jobs:
             fi
 
             GL=$(printf 'https://%s.com' 'gitlab')
+            GH=$(printf 'https://%s.com' 'github')
             git clone --depth=1 -b kernel-5.4 "$GL/simonpunk/susfs4ksu.git" susfs4ksu
             cp susfs4ksu/kernel_patches/fs/* fs/
             cp susfs4ksu/kernel_patches/include/linux/* include/linux/
             patch -p1 --fuzz=3 < susfs4ksu/kernel_patches/50_add_susfs_in_kernel-5.4.patch || true
 
-            # KernelSU-Next ebenfalls für SUSFS patchen (falls Patch vorhanden)
-            KSU_PATCH=$(find susfs4ksu/kernel_patches/KernelSU -name "*.patch" | head -n 1)
-            if [ -n "$KSU_PATCH" ]; then
-              echo "Wende KernelSU-SUSFS-Patch an: $KSU_PATCH"
-              patch -d KernelSU-Next -p1 --fuzz=3 < "$KSU_PATCH" || true
-            fi
+            # Passenden SUSFS-Patch speziell für KernelSU-Next laden
+            git clone --depth=1 "$GH/WildKernels/kernel_patches.git" wild_patches
+            NEXT_PATCH=$(find wild_patches -iname "*next*susfs*.patch" -o -iname "*ksun*susfs*.patch" | sort -r | head -n 1)
+            echo "Wende KernelSU-Next SUSFS-Patch an: $NEXT_PATCH"
+            patch -d KernelSU-Next -p1 --fuzz=3 < "$NEXT_PATCH"
 
             cat << 'EOF' >> "$DEFCONFIG"
           CONFIG_KSU_SUSFS=y
