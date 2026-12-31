@@ -1,7 +1,17 @@
-name: Build Zenfone 8 KernelSU-Next
+name: Build Zenfone 8 Kernel
 
 on:
   workflow_dispatch:
+    inputs:
+      build_variant:
+        description: 'Kernel-Variante auswählen'
+        required: true
+        default: 'ksu-next'
+        type: choice
+        options:
+          - stock
+          - ksu-next
+          - ksu-next-susfs
 
 jobs:
   build:
@@ -15,7 +25,7 @@ jobs:
       - name: Install Build Dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y bc bison build-essential ccache curl flex git libssl-dev libelf-dev python3 python-is-python3
+          sudo apt-get install -y bc bison build-essential ccache curl flex git libssl-dev libelf-dev python3 python-is-python3 patch
 
       - name: Download AOSP Clang (clang-r416183b)
         run: |
@@ -23,6 +33,52 @@ jobs:
           U1=$(printf 'https://android.%s.com' 'googlesource')
           U2='platform/prebuilts/clang/host/linux-x86/+archive/refs/heads/android12-release/clang-r416183b.tar.gz'
           curl -fL "$U1/$U2" -o clang.tar.gz && tar -xzf clang.tar.gz -C toolchain/clang && rm clang.tar.gz
+
+      - name: Configure Kernel Variant (${{ inputs.build_variant }})
+        run: |
+          DEFCONFIG="arch/arm64/configs/vendor/sake_defconfig"
+
+          if [ "${{ inputs.build_variant }}" == "stock" ]; then
+            echo "Baue reinen LineageOS 23.2 Stock-Kernel..."
+            sed -i '/CONFIG_KSU/d' "$DEFCONFIG"
+            sed -i '/drivers\/kernelsu\/Kconfig/d' drivers/Kconfig
+            sed -i '/kernelsu/d' drivers/Makefile
+            rm -rf drivers/kernelsu KernelSU-Next
+
+          elif [ "${{ inputs.build_variant }}" == "ksu-next" ]; then
+            echo "Baue LineageOS 23.2 mit KernelSU-Next..."
+
+          elif [ "${{ inputs.build_variant }}" == "ksu-next-susfs" ]; then
+            echo "Baue LineageOS 23.2 mit KernelSU-Next + SUSFS..."
+            cd KernelSU-Next
+            git fetch origin
+            git checkout susfs-legacy || git checkout legacy
+            cd ..
+
+            GL=$(printf 'https://%s.com' 'gitlab')
+            git clone --depth=1 -b kernel-5.4 "$GL/simonpunk/susfs4ksu.git" susfs4ksu
+            cp susfs4ksu/kernel_patches/fs/* fs/
+            cp susfs4ksu/kernel_patches/include/linux/* include/linux/
+            patch -p1 --fuzz=3 < susfs4ksu/kernel_patches/50_add_susfs_in_kernel-5.4.patch
+
+            cat << 'EOF' >> "$DEFCONFIG"
+          CONFIG_KSU_SUSFS=y
+          CONFIG_KSU_SUSFS_HAS_MAGIC_MOUNT=y
+          CONFIG_KSU_SUSFS_SUS_PATH=y
+          CONFIG_KSU_SUSFS_SUS_MOUNT=y
+          CONFIG_KSU_SUSFS_AUTO_ADD_SUS_KSU_DEFAULT_MOUNT=y
+          CONFIG_KSU_SUSFS_AUTO_ADD_SUS_BIND_MOUNT=y
+          CONFIG_KSU_SUSFS_SUS_KSTAT=y
+          CONFIG_KSU_SUSFS_SUS_OVERLAYFS=y
+          CONFIG_KSU_SUSFS_TRY_UMOUNT=y
+          CONFIG_KSU_SUSFS_AUTO_ADD_TRY_UMOUNT_FOR_BIND_MOUNT=y
+          CONFIG_KSU_SUSFS_SPOOF_UNAME=y
+          CONFIG_KSU_SUSFS_ENABLE_LOG=y
+          CONFIG_KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS=y
+          CONFIG_KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG=y
+          CONFIG_KSU_SUSFS_OPEN_REDIRECT=y
+          EOF
+          fi
 
       - name: Build Kernel
         run: |
@@ -35,5 +91,5 @@ jobs:
       - name: Upload Kernel Image
         uses: actions/upload-artifact@v4
         with:
-          name: Zenfone8-KernelSU-Next-Image
+          name: Zenfone8-${{ inputs.build_variant }}-Image
           path: out/arch/arm64/boot/Image
