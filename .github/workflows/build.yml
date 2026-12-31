@@ -12,6 +12,11 @@ on:
           - stock
           - ksu-next
           - ksu-next-susfs
+      update_ksu:
+        description: 'KernelSU-Next auf neuesten Branch-Stand aktualisieren?'
+        required: true
+        default: false
+        type: boolean
 
 jobs:
   build:
@@ -47,12 +52,21 @@ jobs:
 
           elif [ "${{ inputs.build_variant }}" == "ksu-next" ]; then
             echo "Baue LineageOS 23.2 mit KernelSU-Next..."
+            if [ "${{ inputs.update_ksu }}" == "true" ]; then
+              echo "Aktualisiere KernelSU-Next auf neuesten legacy-Stand..."
+              git -C KernelSU-Next fetch origin
+              git -C KernelSU-Next checkout origin/legacy
+            fi
 
           elif [ "${{ inputs.build_variant }}" == "ksu-next-susfs" ]; then
             echo "Baue LineageOS 23.2 mit KernelSU-Next + SUSFS..."
             cd KernelSU-Next
             git fetch origin
-            git checkout susfs-legacy || git checkout legacy
+            if [ "${{ inputs.update_ksu }}" == "true" ]; then
+              git checkout origin/susfs-legacy || git checkout origin/legacy
+            else
+              git checkout susfs-legacy || git checkout legacy
+            fi
             cd ..
 
             GL=$(printf 'https://%s.com' 'gitlab')
