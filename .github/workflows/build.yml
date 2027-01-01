@@ -84,8 +84,8 @@ jobs:
           #define CMD_SUSFS_ENABLE_AVC_LOG_SPOOFING 0x555d0
           #endif
           EOF
-            sed -i '1i #include <linux/susfs_def.h>\nstatic inline int susfs_set_i_state_on_external_dir(char __user *user_info, int cmd) { return 0; }\nstatic inline int susfs_add_sus_path_loop(struct st_susfs_sus_path * __user user_info) { return 0; }\nstatic inline void susfs_set_hide_sus_mnts_for_all_procs(void __user *user_info) { }\nstatic inline void susfs_set_umount_for_zygote_iso_service(void __user *user_info) { }\nstatic inline void susfs_set_avc_log_spoofing(void __user *user_info) { }' KernelSU-Next/kernel/core_hook.c
-
+            sed -i '1i #include <linux/susfs_def.h>\nstruct st_susfs_sus_path;\nstatic inline int susfs_set_i_state_on_external_dir(char __user *user_info, int cmd) { return 0; }\nstatic inline int susfs_add_sus_path_loop(struct st_susfs_sus_path __user *user_info) { return 0; }\nstatic inline void susfs_set_hide_sus_mnts_for_all_procs(void __user *user_info) { }\nstatic inline void susfs_set_umount_for_zygote_iso_service(void __user *user_info) { }\nstatic inline void susfs_set_avc_log_spoofing(void __user *user_info) { }' KernelSU-Next/kernel/core_hook.c
+          
             cat << 'EOF' >> "$DEFCONFIG"
           CONFIG_KSU_SUSFS=y
           CONFIG_KSU_SUSFS_HAS_MAGIC_MOUNT=y
