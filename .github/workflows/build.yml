@@ -72,7 +72,8 @@ jobs:
             cp susfs4ksu/kernel_patches/fs/* fs/
             cp susfs4ksu/kernel_patches/include/linux/* include/linux/
             patch -p1 --fuzz=3 < susfs4ksu/kernel_patches/50_add_susfs_in_kernel-5.4.patch || true
-            sed -i '1i #define SUS_SU_DISABLED 0\n#define SUS_SU_WITH_HOOKS 2' include/linux/susfs_def.h
+            sed -i '1i #define SUS_SU_DISABLED 0\n#define SUS_SU_WITH_HOOKS 2' KernelSU-Next/kernel/sucompat.c
+
 
             cat << 'EOF' >> "$DEFCONFIG"
           CONFIG_KSU_SUSFS=y
