@@ -73,8 +73,9 @@ jobs:
             cp susfs4ksu/kernel_patches/include/linux/* include/linux/
             patch -p1 --fuzz=3 < susfs4ksu/kernel_patches/50_add_susfs_in_kernel-5.4.patch || true
 
-            # Fehlende Funktions-Deklarationen für Non-GKI 5.4 ergänzen
+            # Kompatibilitäts-Fixes für Non-GKI Kernel 5.4 ergänzen
             sed -i '1i void susfs_parse_priority_app_strings(void);\nvoid susfs_parse_sus_path_app_strings(void);' KernelSU-Next/kernel/manager/throne_tracker.h
+            sed -i 's|linux/pgtable.h|asm/pgtable.h|g' KernelSU-Next/kernel/feature/sucompat.c
 
             cat << 'EOF' >> "$DEFCONFIG"
           CONFIG_KSU_SUSFS=y
