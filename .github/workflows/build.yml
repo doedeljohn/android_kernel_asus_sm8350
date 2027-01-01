@@ -59,13 +59,15 @@ jobs:
             fi
 
           elif [ "${{ inputs.build_variant }}" == "ksu-next-susfs" ]; then
-            echo "Baue LineageOS 23.2 mit KernelSU-Next + SUSFS..."
-            if [ "${{ inputs.update_ksu }}" == "true" ]; then
-              git -C KernelSU-Next fetch origin '+refs/heads/*:refs/remotes/origin/*'
-              git -C KernelSU-Next checkout origin/legacy
-            fi
-
+            echo "Baue LineageOS 23.2 mit KernelSU-Next + SUSFS-Bridge..."
+            GH=$(printf 'https://%s.com' 'github')
             GL=$(printf 'https://%s.com' 'gitlab')
+
+            # KernelSU-Next durch den SUSFS-Fork mit aktiver Bridge ersetzen
+            rm -rf KernelSU-Next
+            git clone --depth=1 -b dev-susfs "$GH/pershoot/KernelSU-Next.git" KernelSU-Next
+
+            # Passenden SUSFS-Patch für Kernel 5.4 anwenden
             git clone --depth=1 -b kernel-5.4 "$GL/simonpunk/susfs4ksu.git" susfs4ksu
             cp susfs4ksu/kernel_patches/fs/* fs/
             cp susfs4ksu/kernel_patches/include/linux/* include/linux/
