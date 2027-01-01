@@ -74,6 +74,7 @@ jobs:
             patch -p1 --fuzz=3 < susfs4ksu/kernel_patches/50_add_susfs_in_kernel-5.4.patch || true
 
             # Kompatibilitäts-Fixes für Non-GKI Kernel 5.4 ergänzen
+            sed -i '1i void susfs_parse_priority_app_strings(void);\nvoid susfs_parse_sus_path_app_strings(void);' KernelSU-Next/kernel/manager/throne_tracker.h
             find KernelSU-Next/kernel -type f \( -name "*.c" -o -name "*.h" \) -exec sed -i 's|linux/pgtable.h|asm/pgtable.h|g; s|linux/minmax.h|linux/kernel.h|g' {} +
             cat << 'EOF' >> KernelSU-Next/kernel/include/ksu.h
           #ifndef KSU_SUSFS_54_COMPAT_H
