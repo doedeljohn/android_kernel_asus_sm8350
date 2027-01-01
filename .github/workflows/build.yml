@@ -88,7 +88,7 @@ jobs:
           static inline void susfs_set_current_proc_umounted_for_zygote_next(void) { }
           #endif
           EOF
-            echo 'ccflags-y += -include $(src)/susfs_54_compat.h' >> KernelSU-Next/kernel/Kbuild
+            echo 'ccflags-y += -include $(srctree)/drivers/kernelsu/susfs_54_compat.h' >> KernelSU-Next/kernel/Kbuild
 
             cat << 'EOF' >> "$DEFCONFIG"
           CONFIG_KSU_SUSFS=y
